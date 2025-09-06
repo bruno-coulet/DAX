@@ -1,0 +1,105 @@
+/*
+MMS : moyenne mobile simple
+MME : moyenne mobile exponentielle
+MMP : moyenne mobile pondéréé
+
+MME30 = MME sur 30 jours
+
+MME et MMP sont à peu près la même chose :
+affecter une pondération plus importante aux périodes les plus récentes. 
+Pour une moyenne mobile à 30 jours, le cours le plus récent sera multiplié par 30.
+Celui de la veille par 29, le précédent par 28, etc.
+Le tout est divisé par la somme des coefficients
+Le dernier cours a une importance 30 fois supérieure au cours éloigné de 30 jours.
+
+MACD : Moving Average Convergence Divergence  (outil très répandu dans le trading)
+MACD = différence entre la MME12 et la MME26 (appelée MACD rapide)l
+
+macd rapide = [mme12] - [mme26]
+
+ligne de signal =  MME9 de la MACD rapide
+
+Le MME9 est une MME dont le numérateur est déterminé par la MACD rapide
+*/
+
+
+// Moyenne Mobile simple sur 30 jours
+mms30=
+VAR longueur = 30                   // on va calculer sur 30 jours
+
+VAR ref =  max('table'[ind])        // la dernière ligne de la table (la plus récente)
+
+VAR periode =
+FILTER(                             // retourne une table
+    ALL('table'),                   // à partir de la table choisie
+    'table'[id] > ref - longueur    //  on garde les ligne > à dernière ligne de la table - 30 jour
+    && 'table'[id] <= ref           //  et > ou = à la dernière ligne de la table (la plus récente)
+)
+RETURN
+IF(
+    COUNTROWS(periode) = longueur,  //  s'il y a suffisament de lignes pour faire le calcul sur 30 jours
+    AVERAGEX(                       // calcule la moyenne
+        periode,                    // dans la variable table créé précédement
+        'tabie'[colonne_choisie]    // des valeurs filtrée de la colonne
+    )
+)
+
+
+// Moyenne Mobile Exponentielle (Pondérée) sur 30 jours
+mme26=
+VAR longueur = 26                   // on va calculer la moy. mob. expo. sur 26 jours
+VAR ref =  max('table'[id])        // la dernière ligne de la table (la plus récente)
+VAR periode =
+FILTER(                             // retourne une table
+    ALL('table'),                   // à partir de la table choisie
+    'table'[id] > ref - longueur    //  on garde les ligne > à dernière ligne de la table - 30 jour
+    && 'table'[id] <= ref           //  et > ou = à la dernière ligne de la table (la plus récente)
+)
+VAR resultat=
+IF(
+    COUNTROWS(periode) = longueur,  //  s'il y a suffisament de lignes pour faire le calcul sur 30 jours
+    SUMX(                           // 
+        periode,                    // chaque ligne de la « vue » periode
+        VAR ponderation =           // à une pondération qui lui est propre :
+            longueur - (ref -'table'[id]) // 26 - (dernière id -  id de la ligne)
+        RETURN
+        'tabie'[colonne_choisie] * ponderation // la valeur pondérée pour chaque ligne
+    ) /             // divisé par
+    SUMX(           // la somme de toutes les pondérations
+        periode,
+        longueur - (ref - 'table'[id]) // calculée à partir de l’index et de la longueur
+    )
+)
+RETURN
+resultat
+
+// La MACD rapide est une simple soustraction :
+macd rapide = [mme12] - [mme26]
+
+// La ligne de signal (ou MME9) est une MME dont le numérateur est déterminé par la MACD rapide
+mme9 ligne de signal =
+VAR longueur = 9                   
+VAR ref =  max('table'[id])        
+VAR periode =
+FILTER(                             // retourne une table
+    ALL('table')                    // à partir de la table choisie
+    ,'table'[id] > ref - longueur   //  on garde les ligne > à dernière ligne de la table - 30 jour
+    && 'table'[id] <= ref           //  et > ou = à la dernière ligne de la table (la plus récente)
+)
+VAR resultat=
+IF(
+    COUNTROWS(periode) = longueur,
+    SUMX(                           // 
+        periode,                    // chaque ligne de la « vue » periode
+        VAR ponderation =           // à une pondération qui lui est propre :
+            longueur - (ref -'table'[id]) // 26 - (dernière id -  id de la ligne)
+        RETURN
+        [macd rapide] * ponderation 
+    ) /             // divisé par
+    SUMX(           // la somme de toutes les pondérations
+        periode,
+        longueur - (ref - 'table'[id]) // calculée à partir de l’index et de la longueur
+    )
+)
+RETURN
+resultat

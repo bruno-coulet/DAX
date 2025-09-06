@@ -1,0 +1,8 @@
+Duree = 
+VAR DureeTotale = SELECTEDVALUE('Table'[colDuree]) // Durée en chifrre décimale (jour et fraction de jour)
+VAR Jours = INT(DureeTotale)                       //  Récupère la partie entière (nombre de jours)
+VAR _Heures = INT((DureeTotale - Jours) * 24)      //  Récupère les heures
+VAR Heures = INT(_Heures)                          //  Récupère la partie entière des heures
+VAR Minutes = ROUND(((_Heures - Heures) * 60), 0) //  Récupère les minutes
+RETURN
+    FORMAT(Jours, "0") & " j " & FORMAT(Heures, "00") & " h " & FORMAT(Minutes, "00") & " mn"
