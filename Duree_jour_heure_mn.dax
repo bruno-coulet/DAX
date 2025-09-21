@@ -1,3 +1,6 @@
+# https://chatgpt.com/share/68bb2dd5-be80-8002-b54e-2dd6e766c875
+
+
 Duree = 
 VAR DureeTotale = SELECTEDVALUE('Table'[colDuree]) // Durée en chifrre décimale (jour et fraction de jour)
 VAR Jours = INT(DureeTotale)                       //  Récupère la partie entière (nombre de jours)
